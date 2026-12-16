@@ -317,31 +317,48 @@ internal static class PlayerPagesParser
     ///
     /// <para>Die Rundenzahl des Turniers taugt dafuer nicht: in einer Liga steht ein Spieler an
     /// Brett 17 und wird an drei von elf Terminen aufgestellt. Gezaehlt werden deshalb die Zeilen
-    /// der Partien-Tabelle unter dem Player-info-Block — und zwar nur die mit einem GEGNER: eine
-    /// Zeile ohne Namen ist ein Freilos oder eine nicht gespielte Runde und keine Partie.</para>
+    /// der Partien-Tabelle unter dem Player-info-Block — und zwar nur die mit einem GEGNER und
+    /// einem am Brett erspielten Ergebnis. Keine Partie sind (2026-12-16, an echten Karten gesehen):
+    /// eine Zeile ohne Namen; eine spielfreie Runde („not paired"/„bye", Startnummer -1/-2,
+    /// Ergebnis „- ½" oder „- 0"); eine kampflose Partie („- 1K", „- 0K", „+ - -"); eine erst
+    /// ausgeloste Runde ohne Ergebnis.</para>
     ///
-    /// <para>Bewusst NICHT ueber Spaltenindizes: die Datenzeilen haben eine Zelle weniger als die
-    /// Kopfzeile (eine leere Spalte fehlt dort), jeder feste Index zeigt also auf die falsche
-    /// Spalte. Eine Zeile zaehlt, wenn sie mit einer Rundennummer beginnt und irgendwo einen
-    /// Namen traegt.</para>
+    /// <para>Kopfzeile und Datenzeilen decken sich nur in den DIREKTEN Zellen: das Ergebnis einer
+    /// gespielten Partie steht samt Farbkaestchen in einer inneren Tabelle. Fehlt die
+    /// Ergebnisspalte, entscheiden Name und Startnummer.</para>
     /// </summary>
     private static int? CountGames(IDocument document)
     {
-        var table = FindTableByHeaders(document, ["Rd.", "Name"])
-            ?? FindTableByHeaders(document, ["Rd", "Name"])
-            ?? FindTableByHeaders(document, ["Ru.", "Name"]);
+        // Ueber die KOPFZEILE, nicht ueber FindTableByHeaders: die Partien-Tabelle ist kein Blatt (Farbkaestchen in
+        // inneren Tabellen), dort kaeme die aeussere Layout-Tabelle zurueck.
+        var table = document.QuerySelectorAll("tr").FirstOrDefault(tr =>
+        {
+            var names = tr.Children.Select(c => c.TextContent.Trim()).ToList();
+            return names.Contains("Name") && (names.Contains("Rd.") || names.Contains("Rd") || names.Contains("Ru."));
+        })?.Closest("table");
         if (table is null) return null;
 
+        var headers = HeaderMap(table);
+        var hasResults = headers.ContainsKey("Res.") || headers.ContainsKey("Erg.");
         var games = 0;
-        foreach (var row in table.QuerySelectorAll("tr").Skip(1))
+        foreach (var row in table.QuerySelectorAll(":scope > tr, :scope > tbody > tr").Skip(1))
         {
-            var cells = row.QuerySelectorAll("td, th").Select(c => c.TextContent.Trim()).ToList();
+            var cells = row.QuerySelectorAll(":scope > td, :scope > th").ToList();
             if (cells.Count < 3) continue;
-            if (!int.TryParse(cells[0], out var round) || round < 1) continue;
+            if (!int.TryParse(cells[0].TextContent.Trim(), out var round) || round < 1) continue;
 
             // Ein Name hat Buchstaben; Zahlen, Striche und Wertungen zaehlen nicht.
-            if (cells.Skip(1).Any(c => c.Length >= 3 && c.Any(char.IsLetter))) games++;
+            if (GetCellValue(cells, headers, "Name") is not { Length: >= 2 } name || !name.Any(char.IsLetter)) continue;
+            var snr = GetCellValue(cells, headers, "SNo") ?? GetCellValue(cells, headers, "SNr");
+            if (int.TryParse(snr, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) && number < 0) continue;
+            if (hasResults && !IsPlayedResult(GetCellValue(cells, headers, "Res.") ?? GetCellValue(cells, headers, "Erg."))) continue;
+            games++;
         }
         return games;
     }
+
+    /// <summary>„1", „0", „½" — nicht „- ½" (spielfrei), „- 1K" (kampflos), „+ - -" oder leer.</summary>
+    private static bool IsPlayedResult(string? result) =>
+        result is { Length: > 0 } && (char.IsAsciiDigit(result[0]) || result[0] == '½')
+        && !result.Contains('K', StringComparison.OrdinalIgnoreCase) && !result.Contains('+');
 }

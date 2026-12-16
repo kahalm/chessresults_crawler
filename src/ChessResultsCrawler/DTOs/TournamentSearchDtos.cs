@@ -73,6 +73,12 @@ public class PlayerCardResponse
     /// </summary>
     public int? GamesPlayed { get; set; }
 
+    /// <summary>
+    /// Nach welcher Regel <see cref="GamesPlayed"/> zaehlt: 2 = ohne spielfreie Runden und kampflose Partien.
+    /// RookHub holt eine Karte erst dann endgueltig neu, wenn der Crawler diese Regel schon kennt.
+    /// </summary>
+    public int GamesRule { get; set; } = 2;
+
     /// <summary>false = das Turnier wurde noch nicht gespielt (kein Fehler).</summary>
     public bool HasResult { get; set; }
 

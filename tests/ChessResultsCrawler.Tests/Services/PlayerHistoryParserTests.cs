@@ -136,6 +136,33 @@ public class PlayerHistoryParserTests
     }
 
     /// <summary>
+    /// Aufbau einer echten Karte (Namen erfunden): das Ergebnis einer gespielten Partie steht mit dem Farbkaestchen in
+    /// einer inneren Tabelle. Spielfreie Runden tragen „not paired" als Namen und zaehlten frueher mit.
+    /// </summary>
+    [Fact]
+    public async Task ParsePlayerCardAsync_UnpairedRoundsAndForfeitsDoNotCount()
+    {
+        static string Row(int round, string snr, string name, string result) =>
+            $"<tr><td>{round}</td><td>7</td><td>{snr}</td><td></td><td>{name}</td><td>1800</td><td>2</td>{result}<td>20</td></tr>";
+        static string Played(string r) => $"<td><table><tr><td><div class=\"FarbesT\"></div></td><td>{r}</td></tr></table></td>";
+        var html = "<html><body><table><tr><td>Name</td><td>Muster Max</td></tr><tr><td>Points</td><td>3</td></tr></table>"
+            + "<table><tr><th>Rd.</th><th>Bo.</th><th>SNo</th><th></th><th>Name</th><th>RtgI</th><th>Pts.</th><th>Res.</th><td>K</td></tr>"
+            + Row(1, "7", "Erfunden Anna", Played("0"))
+            + Row(2, "-2", "not paired", "<td>- &frac12;</td>")
+            + Row(3, "59", "Erfunden Bernd", Played("&frac12;"))
+            + Row(4, "62", "Erfunden Clara", "<td>- 1K</td>")
+            + Row(5, "-2", "not paired", "<td>- 0</td>")
+            + Row(6, "-1", "bye", "<td>- 1</td>")
+            + Row(7, "12", "Erfunden Doris", Played("1"))
+            + Row(8, "13", "Erfunden Emil", "<td></td>")
+            + "</table></body></html>";
+
+        var card = await _parser.ParsePlayerCardAsync(html);
+
+        Assert.Equal(3, card!.GamesPlayed);
+    }
+
+    /// <summary>
     /// chess-results schreibt Kommazahlen mit KOMMA, auch auf der englischen Seite: „1,5" und
     /// „-51,6". Mit invarianter Kultur allein gelesen wuerde aus 1,5 Punkten eine 15 und aus
     /// -51,6 Elo eine -516.
