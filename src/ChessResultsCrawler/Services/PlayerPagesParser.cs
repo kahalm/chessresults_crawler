@@ -268,7 +268,8 @@ internal static class PlayerPagesParser
 
         // Ohne Punkte und ohne Platz ist es ein Turnier, das noch nicht gespielt wurde.
         card.HasResult = card.Points is not null || card.Rank is not null;
-        card.GamesPlayed = CountGames(document);
+        card.Games = ReadGames(document);
+        card.GamesPlayed = card.Games?.Count;
         return card;
     }
 
@@ -313,7 +314,7 @@ internal static class PlayerPagesParser
     private static readonly CultureInfo GermanCulture = new("de-DE");
 
     /// <summary>
-    /// Wie viele Partien der Spieler in diesem Turnier WIRKLICH gespielt hat.
+    /// Welche Partien der Spieler in diesem Turnier WIRKLICH gespielt hat: Runde, Gegner, eigene Farbe, Ergebnis.
     ///
     /// <para>Die Rundenzahl des Turniers taugt dafuer nicht: in einer Liga steht ein Spieler an
     /// Brett 17 und wird an drei von elf Terminen aufgestellt. Gezaehlt werden deshalb die Zeilen
@@ -327,7 +328,7 @@ internal static class PlayerPagesParser
     /// gespielten Partie steht samt Farbkaestchen in einer inneren Tabelle. Fehlt die
     /// Ergebnisspalte, entscheiden Name und Startnummer.</para>
     /// </summary>
-    private static int? CountGames(IDocument document)
+    private static List<ParsedCardGame>? ReadGames(IDocument document)
     {
         // Ueber die KOPFZEILE, nicht ueber FindTableByHeaders: die Partien-Tabelle ist kein Blatt (Farbkaestchen in
         // inneren Tabellen), dort kaeme die aeussere Layout-Tabelle zurueck.
@@ -340,7 +341,7 @@ internal static class PlayerPagesParser
 
         var headers = HeaderMap(table);
         var hasResults = headers.ContainsKey("Res.") || headers.ContainsKey("Erg.");
-        var games = 0;
+        var games = new List<ParsedCardGame>();
         foreach (var row in table.QuerySelectorAll(":scope > tr, :scope > tbody > tr").Skip(1))
         {
             var cells = row.QuerySelectorAll(":scope > td, :scope > th").ToList();
@@ -351,8 +352,15 @@ internal static class PlayerPagesParser
             if (GetCellValue(cells, headers, "Name") is not { Length: >= 2 } name || !name.Any(char.IsLetter)) continue;
             var snr = GetCellValue(cells, headers, "SNo") ?? GetCellValue(cells, headers, "SNr");
             if (int.TryParse(snr, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) && number < 0) continue;
-            if (hasResults && !IsPlayedResult(GetCellValue(cells, headers, "Res.") ?? GetCellValue(cells, headers, "Erg."))) continue;
-            games++;
+            var result = GetCellValue(cells, headers, "Res.") ?? GetCellValue(cells, headers, "Erg.");
+            if (hasResults && !IsPlayedResult(result)) continue;
+            games.Add(new ParsedCardGame
+            {
+                Round = round, OpponentSnr = number > 0 ? number : null, OpponentName = name,
+                // Farbkaestchen in der Ergebniszelle: „FarbewT" = Weiss, „FarbesT" = Schwarz.
+                Color = row.QuerySelector("[class^='Farbew']") is not null ? "w" : row.QuerySelector("[class^='Farbes']") is not null ? "b" : null,
+                Result = result?[0] switch { '1' => 1m, '½' => 0.5m, '0' => 0m, _ => null },
+            });
         }
         return games;
     }

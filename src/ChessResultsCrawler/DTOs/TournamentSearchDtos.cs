@@ -79,12 +79,17 @@ public class PlayerCardResponse
     /// </summary>
     public int GamesRule { get; set; } = 2;
 
+    /// <summary>Die gespielten Partien einzeln (Runde, Gegner, Farbe und Punkte des Spielers). <c>null</c> = keine Partien-Tabelle.
+    /// Das Datum steht nicht auf der Karte, sondern im Rundenplan (<c>/rounds</c>).</summary>
+    public List<ParsedCardGame>? Games { get; set; }
+
     /// <summary>false = das Turnier wurde noch nicht gespielt (kein Fehler).</summary>
     public bool HasResult { get; set; }
 
     public static PlayerCardResponse FromParsed(ParsedPlayerCard c) => new()
     {
         GamesPlayed = c.GamesPlayed,
+        Games = c.Games,
         Name = c.Name,
         Federation = c.Federation,
         Club = c.Club,

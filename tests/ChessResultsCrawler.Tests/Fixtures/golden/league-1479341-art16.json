@@ -1952,6 +1952,7 @@
   "ParseRoundPlanAsync": [],
   "ParsePlayerCardAsync": {
     "GamesPlayed": null,
+    "Games": null,
     "Name": null,
     "Federation": null,
     "Club": null,

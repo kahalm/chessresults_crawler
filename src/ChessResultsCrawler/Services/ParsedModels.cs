@@ -130,6 +130,9 @@ public class ParsedPlayerCard
     /// </summary>
     public int? GamesPlayed { get; set; }
 
+    /// <summary>Dieselben Partien einzeln — <see cref="GamesPlayed"/> ist ihre Anzahl.</summary>
+    public List<ParsedCardGame>? Games { get; set; }
+
     public string? Name { get; set; }
     public string? Federation { get; set; }
     public string? Club { get; set; }
@@ -152,6 +155,18 @@ public class ParsedPlayerCard
     /// der Normalfall und kein Fehler, aber es darf nicht als „null Punkte" gespeichert werden.
     /// </summary>
     public bool HasResult { get; set; }
+}
+
+/// <summary>Eine am Brett gespielte Partie der Spielerkarte (art=9).</summary>
+public class ParsedCardGame
+{
+    public int Round { get; set; }
+    public int? OpponentSnr { get; set; }
+    public string OpponentName { get; set; } = "";
+    /// <summary>Farbe des SPIELERS der Karte: „w" | „b"; <c>null</c> = die Seite nennt keine.</summary>
+    public string? Color { get; set; }
+    /// <summary>Punkte des Spielers der Karte: 1, 0,5 oder 0.</summary>
+    public decimal? Result { get; set; }
 }
 
 public class ParsedPlayerSearchResult

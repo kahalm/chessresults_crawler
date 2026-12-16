@@ -129,6 +129,15 @@
   "ParseRoundPlanAsync": [],
   "ParsePlayerCardAsync": {
     "GamesPlayed": 1,
+    "Games": [
+      {
+        "Round": 1,
+        "OpponentSnr": 16,
+        "OpponentName": "Bodrov Timofey",
+        "Color": "w",
+        "Result": 0.5
+      }
+    ],
     "Name": "Oberschmid Patrik",
     "Federation": "AUT",
     "Club": "Schwaz",
