@@ -3,8 +3,8 @@ namespace ChessResultsCrawler.DTOs;
 using ChessResultsCrawler.Services;
 
 /// <summary>
-/// Ein Turnier aus dem Kalender des niederlaendischen Verbands (KNSB). Enddatum und Ort
-/// fehlen bewusst (siehe <see cref="KnsbCalendarService"/>).
+/// Ein Turnier aus dem Kalender des niederlaendischen Verbands (KNSB). Das Enddatum
+/// fehlt bewusst (siehe <see cref="KnsbCalendarService"/>).
 /// </summary>
 public class KnsbEventResponse
 {
@@ -20,6 +20,12 @@ public class KnsbEventResponse
 
     public bool Online { get; set; }
 
+    /// <summary>Ort im Wortlaut der Quelle oder <c>null</c>; bei Online-Terminen auch der Name der Plattform.</summary>
+    public string? City { get; set; }
+
+    /// <summary>Anschrift als eine Zeile oder <c>null</c>.</summary>
+    public string? Address { get; set; }
+
     public static KnsbEventResponse FromParsed(ParsedKnsbEvent e) => new()
     {
         Slug = e.Slug,
@@ -28,5 +34,7 @@ public class KnsbEventResponse
         Url = e.Url,
         Speed = e.Speed,
         Online = e.Online,
+        City = e.City,
+        Address = e.Address,
     };
 }

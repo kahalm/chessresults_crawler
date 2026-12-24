@@ -8,7 +8,7 @@ namespace ChessResultsCrawler.Controllers;
 /// Der Terminkalender des niederlaendischen Verbands (KNSB, schaakkalender.nl). Zustandslos wie die
 /// uebrigen Routen.
 ///
-/// <para>Rund 200 kuenftige Eintraege gegen 12 auf chess-results. Enddatum und Ort werden noch nicht
+/// <para>Rund 200 kuenftige Eintraege gegen 12 auf chess-results. Das Enddatum wird bewusst nicht
 /// uebernommen, siehe <see cref="KnsbCalendarService"/>. Ein Durchgang ist EIN Abruf.</para>
 /// </summary>
 [ApiController]

@@ -59,6 +59,29 @@ public class KnsbCalendarServiceTests
         Assert.False(e.Online);
     }
 
+    /// <summary>Ort und Anschrift im Wortlaut der Quelle, Umbrueche werden zum Komma, Leeres zu null.</summary>
+    [Fact]
+    public void ParseEvents_PassesCityAndAddressAsOneLine()
+    {
+        Assert.Equal("Elsloo", Events().Single(x => x.Slug == "open-lk-snelschaken-2026-12-27").City);
+        Assert.Null(Events().Single(x => x.Slug == "ronde-4-2027-01-18").City);
+
+        var events = KnsbCalendarService.ParseEvents(
+            """
+            {"items":[{"event_id":1,"name":"A","date_start":"2027-01-01","city":"Utrecht ","address":"\tDenksportcentrum Dijckzigt\nBoorstraat 107\t\r\n3513 SE  Utrecht"},
+             {"event_id":2,"name":"B","date_start":"2027-01-02","city":"Rijswijk","address":"- "},
+             {"event_id":3,"name":"C","date_start":"2027-01-03","city":"Breda","address":"\n"},
+             {"event_id":4,"name":"D","date_start":"2027-01-04","city":"","address":null}]}
+            """);
+
+        Assert.Equal(
+            [("Utrecht", "Denksportcentrum Dijckzigt, Boorstraat 107, 3513 SE Utrecht"), ("Rijswijk", null), ("Breda", null), (null, null)],
+            events.Select(e => ((string?)e.City, e.Address)));
+
+        var dto = ChessResultsCrawler.DTOs.KnsbEventResponse.FromParsed(events[0]);
+        Assert.Equal(("Utrecht", events[0].Address), (dto.City!, dto.Address));
+    }
+
     [Fact]
     public void ParseEvents_MarksInternetschaakAsOnline() =>
         Assert.Equal(new DateOnly(2027, 4, 16), Assert.Single(Events(), e => e.Online).StartDate);

@@ -26,6 +26,15 @@ public class ParsedKnsbEvent
 
     /// <summary>Als "Internetschaak" gefuehrt — kein Spielort.</summary>
     public bool Online { get; set; }
+
+    /// <summary>
+    /// Der Ort, wie der Veranstalter ihn eintraegt ("Utrecht", auch "1749AJ Warmenhuizen" oder bei
+    /// Online-Terminen "Tornelo.com"); <c>null</c>, wenn er fehlt (Runden eines groesseren Turniers).
+    /// </summary>
+    public string? City { get; set; }
+
+    /// <summary>Freitext-Anschrift ohne Umbrueche, oft mit Postleitzahl; <c>null</c>, wenn sie fehlt.</summary>
+    public string? Address { get; set; }
 }
 
 /// <summary>
@@ -44,8 +53,11 @@ public class ParsedKnsbEvent
 /// <para><b>Personenbezogene Felder bleiben liegen.</b> Die Datei nennt zu jedem Termin Kontaktperson, E-Mail
 /// und Telefon. Sie werden weder gelesen noch protokolliert — auch nicht in Tests.</para>
 ///
-/// <para><b>Enddatum und Ort stuenden jetzt in der Datei</b> (<c>date_end</c>, <c>city</c>, <c>address</c>), werden
-/// aber noch nicht uebernommen. Beim Enddatum ist Vorsicht noetig: die Datei nennt nur Termine, die noch nicht
+/// <para><b>Ort und Anschrift</b> (<c>city</c>, <c>address</c>) gehen unveraendert mit, nur ohne Umbrueche: am
+/// 2026-12-24 hatten 178 von 206 Terminen einen Ort und 174 eine Anschrift. Was davon ein Spielort ist,
+/// entscheidet RookHub.</para>
+///
+/// <para><b>Das Enddatum (<c>date_end</c>) bleibt bewusst liegen</b>: die Datei nennt nur Termine, die noch nicht
 /// begonnen haben — ein laufendes Turnier saehe fuer RookHubs Verschwunden-Erkennung wie abgesagt aus.</para>
 /// </summary>
 public class KnsbCalendarService
@@ -58,6 +70,8 @@ public class KnsbCalendarService
     private const int OnlineCategoryId = 9;
 
     private static readonly Regex ClockTime = new(@"\b\d{1,2}[:.]\d{2}\b", RegexOptions.Compiled);
+
+    private static readonly Regex Whitespace = new(@"\s+", RegexOptions.Compiled);
 
     private readonly HttpClient _http;
     private readonly ILogger<KnsbCalendarService> _log;
@@ -150,6 +164,8 @@ public class KnsbCalendarService
                 Speed = row.TryGetProperty("speed", out var speed) && speed.ValueKind == JsonValueKind.Object
                     ? Text(speed, "name") : null,
                 Online = HasCategory(row, OnlineCategoryId),
+                City = OneLine(Text(row, "city")),
+                Address = OneLine(Text(row, "address")),
             });
         }
         return results;
@@ -184,6 +200,18 @@ public class KnsbCalendarService
     private static string? Text(JsonElement row, string name) =>
         row.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
             ? WebUtility.HtmlDecode(value.GetString())?.Trim() : null;
+
+    /// <summary>
+    /// Mehrzeiligen Freitext zu einer Zeile machen: Umbrueche werden zum Komma, uebriger Leerraum zu einem
+    /// Leerzeichen. Ein Feld ohne Buchstaben und Ziffern ("- ") gilt als leer.
+    /// </summary>
+    internal static string? OneLine(string? text)
+    {
+        if (text is null || !text.Any(char.IsLetterOrDigit)) return null;
+        var lines = text.Split(['\r', '\n'])
+            .Select(line => Whitespace.Replace(line, " ").Trim(' ', ',')).Where(line => line.Length > 0);
+        return string.Join(", ", lines);
+    }
 
     private static int? Number(JsonElement row, string name) =>
         row.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number
