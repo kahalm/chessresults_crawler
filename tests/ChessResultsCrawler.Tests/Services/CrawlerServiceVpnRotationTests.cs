@@ -199,9 +199,11 @@ public class CrawlerServiceVpnRotationTests : IDisposable
 
         lock (putBodies)
         {
-            Assert.Equal(2, putBodies.Count);
+            // Der Verbindungsabbruch wird einmal wiederholt, danach greift das Recovery.
+            Assert.Equal(3, putBodies.Count);
             Assert.Contains("stopped", putBodies[0]);
-            Assert.Contains("running", putBodies[1]);   // Recovery-start trotz geworfenem stop
+            Assert.Contains("stopped", putBodies[1]);
+            Assert.Contains("running", putBodies[2]);   // Recovery-start trotz geworfenem stop
         }
     }
 
@@ -217,6 +219,43 @@ public class CrawlerServiceVpnRotationTests : IDisposable
             // Kein Abruf rotiert von selbst — die Tests loesen den Wechsel gezielt aus.
             ["Crawler:RotateAfterRequests"] = "1000000",
         }).Build();
+
+    /// <summary>
+    /// Rund 5 % der Wechsel endeten mit „VPN rotation failed": das start traf nach der Pause eine tote
+    /// Keep-Alive-Verbindung. Die eine Wiederholung faengt das ab, der Wechsel gilt als gelungen.
+    /// </summary>
+    [Fact]
+    public async Task Rotation_StartHitsDeadConnection_RetriesOnceWithoutWarning()
+    {
+        var putBodies = new List<string>();
+        var gluetun = new HttpClient(new RecordingHandler(async req =>
+        {
+            if (req.Method != HttpMethod.Put) return new HttpResponseMessage(HttpStatusCode.OK);
+            var body = await req.Content!.ReadAsStringAsync();
+            lock (putBodies)
+            {
+                putBodies.Add(body);
+                if (body.Contains("running") && putBodies.Count(b => b.Contains("running")) == 1)
+                    throw new HttpRequestException("Connection reset by peer");
+            }
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        }));
+        var factory = Mock.Of<IHttpClientFactory>(f => f.CreateClient("Gluetun") == gluetun);
+        var log = new CapturingLogger<VpnReadinessGate>();
+        var config = RotationConfig();
+        var gate = new VpnReadinessGate(factory, config, Options.Create(GluetunOptions.From(config)), log);
+
+        Assert.True(await gate.RotateAsync(CancellationToken.None));
+
+        lock (putBodies)
+        {
+            Assert.Equal(3, putBodies.Count);
+            Assert.Contains("stopped", putBodies[0]);
+            Assert.Contains("running", putBodies[1]);   // tote Verbindung
+            Assert.Contains("running", putBodies[2]);   // Wiederholung, kein Recovery
+        }
+        lock (log.Entries) Assert.DoesNotContain(log.Entries, e => e.Level >= LogLevel.Warning);
+    }
 
     [Fact]
     public async Task Rotation_StartAnsweredWithErrorStatus_SendsRecoveryStart()

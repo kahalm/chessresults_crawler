@@ -56,9 +56,18 @@ public static class GluetunClientSetup
         services.AddSingleton<IOptions<GluetunOptions>>(sp =>
             Options.Create(GluetunOptions.From(sp.GetRequiredService<IConfiguration>())));
         services.AddHttpClient("Gluetun", (sp, client) =>
-            Configure(client, sp.GetRequiredService<IOptions<GluetunOptions>>().Value));
+            Configure(client, sp.GetRequiredService<IOptions<GluetunOptions>>().Value))
+            .ConfigurePrimaryHttpMessageHandler(CreateHandler);
         return services;
     }
+
+    /// <summary>
+    /// Kurze Leerlaufzeit (kuerzer als die Neustart-Pause): gluetun baut nach dem stop sein Netz neu auf und
+    /// schliesst dabei die Keep-Alive-Verbindung. Mit der .NET-Vorgabe (1 min) griff das start-PUT nach der Pause
+    /// die tote Verbindung wieder auf („Connection reset by peer") — wie in piratechess (52bc403).
+    /// </summary>
+    internal static SocketsHttpHandler CreateHandler() =>
+        new() { PooledConnectionIdleTimeout = TimeSpan.FromSeconds(1) };
 
     public static void Configure(HttpClient client, GluetunOptions options)
     {

@@ -98,6 +98,24 @@ public class GluetunClientSetupTests
         Assert.Equal(TimeSpan.FromSeconds(5), client.Timeout);
     }
 
+    /// <summary>Eine Verbindung, die die Neustart-Pause ueberdauert, ist tot — sie darf nicht im Pool bleiben.</summary>
+    [Fact]
+    public void AddGluetunControl_DropsIdleConnectionsBeforeTheRestartPauseEnds()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(Config(new()));
+        services.AddGluetunControl();
+        using var provider = services.BuildServiceProvider();
+
+        var handler = provider.GetRequiredService<IHttpMessageHandlerFactory>().CreateHandler("Gluetun");
+        while (handler is DelegatingHandler outer) handler = outer.InnerHandler!;
+
+        var primary = Assert.IsType<SocketsHttpHandler>(handler);
+        Assert.Equal(TimeSpan.FromSeconds(1), primary.PooledConnectionIdleTimeout);
+        Assert.True(primary.PooledConnectionIdleTimeout.TotalMilliseconds < GluetunOptions.DefaultRestartPauseMs);
+    }
+
     [Fact]
     public async Task AddGluetunControl_GateAndClientShareOneSetOfOptions()
     {

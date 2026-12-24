@@ -267,11 +267,26 @@ public class VpnReadinessGate
     /// Setzt den Tunnel-Status und prueft die Antwort: ein Fehlerstatus (401 bei falschem
     /// <c>X-API-Key</c>, 5xx) wirft wie ein Transportfehler. Ohne die Pruefung galt ein
     /// abgelehnter Wechsel als gelungen, und nach einem abgelehnten start blieb das Recovery aus.
+    ///
+    /// <para>Bricht die VERBINDUNG ab (<see cref="HttpRequestException"/> ohne Statuscode, z. B. eine tote
+    /// Keep-Alive-Verbindung nach der Pause), folgt genau EINE Wiederholung auf einer frischen Verbindung; der
+    /// Befehl darf doppelt ankommen. Ein Fehlerstatus und ein Zeitlimit werden nicht wiederholt.</para>
     /// </summary>
     private async Task PutVpnStatusAsync(string statusUrl, string status, CancellationToken ct)
     {
-        using var response = await Gluetun().PutAsync(statusUrl, NewVpnStatusContent(status), ct);
-        response.EnsureSuccessStatusCode();
+        for (var retried = false; ; retried = true)
+        {
+            try
+            {
+                using var response = await Gluetun().PutAsync(statusUrl, NewVpnStatusContent(status), ct);
+                response.EnsureSuccessStatusCode();
+                return;
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode is null && !retried)
+            {
+                _logger.LogDebug(ex, "gluetun-Steuerverbindung abgebrochen, ein zweiter Versuch ({Status})", status);
+            }
+        }
     }
 
     /// <summary>
