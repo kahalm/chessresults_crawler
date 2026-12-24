@@ -7,7 +7,17 @@
   "ParseTotalRoundsAsync": null,
   "ParseAvailableRoundsAsync": [],
   "ParseAvailableRoundsAsync(max=5)": [],
-  "ParseRoundHeadingsAsync": [],
+  "ParseRoundHeadingsAsync": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
   "ParseTournamentNameAsync": "TMM Landesliga 2022/2023",
   "ParseTournamentDetailsAsync": {
     "DateText": null,

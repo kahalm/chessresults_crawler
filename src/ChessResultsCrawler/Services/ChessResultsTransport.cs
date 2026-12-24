@@ -95,10 +95,11 @@ internal sealed class ChessResultsTransport
 
     public async Task<string> FetchPageAsync(string baseUrl, string queryParams, CancellationToken ct = default)
     {
-        var separator = baseUrl.Contains('?') ? "&" : "?";
-        var url = $"{baseUrl}{separator}{queryParams}";
-        return await FetchHtmlAsync(url, ct);
+        return await FetchHtmlAsync(BuildPageUrl(baseUrl, queryParams), ct);
     }
+
+    internal static string BuildPageUrl(string baseUrl, string queryParams) =>
+        $"{baseUrl}{(baseUrl.Contains('?') ? "&" : "?")}{queryParams}";
 
     // SSRF-Schutz: nach (automatisch gefolgten) Redirects muss der finale Host
     // weiterhin chess-results.com sein. Exakter Vergleich, damit z.B.

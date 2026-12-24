@@ -196,8 +196,20 @@ internal sealed class PairingsCrawl
             var round = await GetOrCreateRoundAsync(tournament.Id, roundNum, ct);
 
             var roundHtml = await _transport.FetchPageAsync(baseUrl, $"art=2&rd={roundNum}", ct);
-            var parsedPairings = await _parser.ParseIndividualPairingsAsync(roundHtml);
+            var parsedPairings = await _parser.ParseIndividualPairingsAsync(roundHtml, roundNum);
             _logger.LogInformation("Round {Round}: parsed {Count} individual pairings", roundNum, parsedPairings.Count);
+
+            // Eine Brettnummer kommt je Runde nur einmal vor (eindeutiger Index). Steht sie mehrfach da, hat die
+            // Seite ein Layout, das wir nicht kennen: durchnummerieren oder die erste Zeile nehmen hiesse raten
+            // und falsche Paarungen speichern. Die Runde auslassen, der gespeicherte Stand bleibt.
+            var duplicate = parsedPairings.GroupBy(p => p.BoardNumber).FirstOrDefault(g => g.Count() > 1);
+            if (duplicate is not null)
+            {
+                _logger.LogWarning(
+                    "Round {Round} of {Id}: board {Board} appears {Count} times, layout not understood — round skipped, stored pairings kept",
+                    roundNum, tournament.ChessResultsId, duplicate.Key, duplicate.Count());
+                continue;
+            }
 
             // Startnummern, die die Spielerliste nicht kennt: ein PairingsOnly-Auftrag (Rundenmonitor)
             // holte die Spieler nie. Stand beim ersten Abruf noch keine Startliste auf chess-results —

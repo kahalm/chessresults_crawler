@@ -1,0 +1,351 @@
+{
+  "ParsePlayerListAsync": [],
+  "ParseTeamPairingsAsync": [
+    {
+      "MatchNumber": 1,
+      "HomeTeamName": "1",
+      "AwayTeamName": "2356",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 2,
+      "HomeTeamName": "2",
+      "AwayTeamName": "2170",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 3,
+      "HomeTeamName": "3",
+      "AwayTeamName": "2141",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 4,
+      "HomeTeamName": "4",
+      "AwayTeamName": "2095",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 5,
+      "HomeTeamName": "5",
+      "AwayTeamName": "2005",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 1,
+      "HomeTeamName": "10",
+      "AwayTeamName": "1492",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 2,
+      "HomeTeamName": "7",
+      "AwayTeamName": "1971",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 3,
+      "HomeTeamName": "8",
+      "AwayTeamName": "1804",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 4,
+      "HomeTeamName": "9",
+      "AwayTeamName": "1793",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 5,
+      "HomeTeamName": "1",
+      "AwayTeamName": "2356",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 1,
+      "HomeTeamName": "2",
+      "AwayTeamName": "2170",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 2,
+      "HomeTeamName": "3",
+      "AwayTeamName": "2141",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 3,
+      "HomeTeamName": "4",
+      "AwayTeamName": "2095",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 4,
+      "HomeTeamName": "5",
+      "AwayTeamName": "2005",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 5,
+      "HomeTeamName": "6",
+      "AwayTeamName": "2001",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 1,
+      "HomeTeamName": "5",
+      "AwayTeamName": "2005",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 2,
+      "HomeTeamName": "6",
+      "AwayTeamName": "2001",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 3,
+      "HomeTeamName": "7",
+      "AwayTeamName": "1971",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 4,
+      "HomeTeamName": "8",
+      "AwayTeamName": "1804",
+      "HomeScore": null,
+      "AwayScore": null
+    },
+    {
+      "MatchNumber": 5,
+      "HomeTeamName": "9",
+      "AwayTeamName": "1793",
+      "HomeScore": null,
+      "AwayScore": null
+    }
+  ],
+  "ParseIndividualPairingsAsync": [
+    {
+      "BoardNumber": 1,
+      "WhiteName": "Spieler A",
+      "BlackName": "Spieler B",
+      "WhiteSnr": 1,
+      "BlackSnr": 10,
+      "Result": "1-0"
+    },
+    {
+      "BoardNumber": 2,
+      "WhiteName": "Spieler C",
+      "BlackName": "Spieler D",
+      "WhiteSnr": 2,
+      "BlackSnr": 9,
+      "Result": "1-0"
+    },
+    {
+      "BoardNumber": 3,
+      "WhiteName": "Spieler E",
+      "BlackName": "Spieler F",
+      "WhiteSnr": 3,
+      "BlackSnr": 8,
+      "Result": "1-0"
+    },
+    {
+      "BoardNumber": 4,
+      "WhiteName": "Spieler G",
+      "BlackName": "Spieler H",
+      "WhiteSnr": 4,
+      "BlackSnr": 7,
+      "Result": "1-0"
+    },
+    {
+      "BoardNumber": 5,
+      "WhiteName": "Spieler I",
+      "BlackName": "Spieler J",
+      "WhiteSnr": 5,
+      "BlackSnr": 6,
+      "Result": "0-1"
+    },
+    {
+      "BoardNumber": 1,
+      "WhiteName": "Spieler B",
+      "BlackName": "Spieler J",
+      "WhiteSnr": 10,
+      "BlackSnr": 6,
+      "Result": "0-1"
+    },
+    {
+      "BoardNumber": 2,
+      "WhiteName": "Spieler H",
+      "BlackName": "Spieler I",
+      "WhiteSnr": 7,
+      "BlackSnr": 5,
+      "Result": "1-0"
+    },
+    {
+      "BoardNumber": 3,
+      "WhiteName": "Spieler F",
+      "BlackName": "Spieler G",
+      "WhiteSnr": 8,
+      "BlackSnr": 4,
+      "Result": "0-1"
+    },
+    {
+      "BoardNumber": 4,
+      "WhiteName": "Spieler D",
+      "BlackName": "Spieler E",
+      "WhiteSnr": 9,
+      "BlackSnr": 3,
+      "Result": "0-1"
+    },
+    {
+      "BoardNumber": 5,
+      "WhiteName": "Spieler A",
+      "BlackName": "Spieler C",
+      "WhiteSnr": 1,
+      "BlackSnr": 2,
+      "Result": "1-0"
+    },
+    {
+      "BoardNumber": 1,
+      "WhiteName": "Spieler C",
+      "BlackName": "Spieler B",
+      "WhiteSnr": 2,
+      "BlackSnr": 10,
+      "Result": "1-0"
+    },
+    {
+      "BoardNumber": 2,
+      "WhiteName": "Spieler E",
+      "BlackName": "Spieler A",
+      "WhiteSnr": 3,
+      "BlackSnr": 1,
+      "Result": "0-1"
+    },
+    {
+      "BoardNumber": 3,
+      "WhiteName": "Spieler G",
+      "BlackName": "Spieler D",
+      "WhiteSnr": 4,
+      "BlackSnr": 9,
+      "Result": "1-0"
+    },
+    {
+      "BoardNumber": 4,
+      "WhiteName": "Spieler I",
+      "BlackName": "Spieler F",
+      "WhiteSnr": 5,
+      "BlackSnr": 8,
+      "Result": "1-0"
+    },
+    {
+      "BoardNumber": 5,
+      "WhiteName": "Spieler J",
+      "BlackName": "Spieler H",
+      "WhiteSnr": 6,
+      "BlackSnr": 7,
+      "Result": "1-0"
+    },
+    {
+      "BoardNumber": 1,
+      "WhiteName": "Spieler I",
+      "BlackName": "Spieler B",
+      "WhiteSnr": 5,
+      "BlackSnr": 10,
+      "Result": "1-0"
+    },
+    {
+      "BoardNumber": 2,
+      "WhiteName": "Spieler J",
+      "BlackName": "Spieler G",
+      "WhiteSnr": 6,
+      "BlackSnr": 4,
+      "Result": "0-1"
+    },
+    {
+      "BoardNumber": 3,
+      "WhiteName": "Spieler H",
+      "BlackName": "Spieler E",
+      "WhiteSnr": 7,
+      "BlackSnr": 3,
+      "Result": "0-1"
+    },
+    {
+      "BoardNumber": 4,
+      "WhiteName": "Spieler F",
+      "BlackName": "Spieler C",
+      "WhiteSnr": 8,
+      "BlackSnr": 2,
+      "Result": "0-1"
+    },
+    {
+      "BoardNumber": 5,
+      "WhiteName": "Spieler D",
+      "BlackName": "Spieler A",
+      "WhiteSnr": 9,
+      "BlackSnr": 1,
+      "Result": "0-1"
+    }
+  ],
+  "IsTeamPairingsPageAsync": false,
+  "HasPairingsTableAsync": true,
+  "ParseTotalRoundsAsync": null,
+  "ParseAvailableRoundsAsync": [],
+  "ParseAvailableRoundsAsync(max=5)": [],
+  "ParseRoundHeadingsAsync": [
+    1,
+    2,
+    3,
+    9
+  ],
+  "ParseTournamentNameAsync": "Blitz-Rundenturnier",
+  "ParseTournamentDetailsAsync": {
+    "DateText": null,
+    "Location": null,
+    "TimeControl": null,
+    "TimeControlKind": null,
+    "Groups": []
+  },
+  "ParsePlayerSearchAsync": [],
+  "ParsePlayerTournamentsAsync": [],
+  "ParsePlayerDetailPageAsync": [],
+  "ParseRoundPlanAsync": [],
+  "ParsePlayerCardAsync": {
+    "GamesPlayed": null,
+    "Games": null,
+    "Name": null,
+    "Federation": null,
+    "Club": null,
+    "IdentNumber": null,
+    "FideId": null,
+    "StartingRank": null,
+    "RatingNational": null,
+    "RatingInternational": null,
+    "PerformanceRating": null,
+    "Rank": null,
+    "YearOfBirth": null,
+    "Points": null,
+    "RatingChange": null,
+    "HasResult": false
+  },
+  "ParseTeamNamesAsync": [],
+  "ParseCalendarAsync": [],
+  "ParseTournamentSearchAsync": []
+}

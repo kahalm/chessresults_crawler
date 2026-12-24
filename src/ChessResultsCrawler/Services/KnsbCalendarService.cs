@@ -1,7 +1,8 @@
 using System.Globalization;
+using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using System.Web;
 
 namespace ChessResultsCrawler.Services;
 
@@ -9,12 +10,10 @@ namespace ChessResultsCrawler.Services;
 public class ParsedKnsbEvent
 {
     /// <summary>
-    /// Der WordPress-Slug — traegt Titel UND Startdatum als Suffix
-    /// (<c>"zomeravondcompetitie-2027-07-19"</c>) und ist die deterministische Kennung dieser
-    /// Quelle. <c>date</c>/<c>modified</c> ALLER 177 gemessenen Eintraege standen auf demselben
-    /// Tag — ein Hinweis auf einen taeglichen Voll-Reimport, bei dem unklar ist, ob die
-    /// numerische Post-Id erhalten bleibt. Der Slug ist aus Titel und Termin gebildet und damit
-    /// stabiler.
+    /// Name und Startdatum als Slug (<c>"zomeravondcompetitie-2027-07-19"</c>) — die Kennung dieser Quelle.
+    /// Bis Dezember 2026 kam er fertig vom Verband; seither baut ihn
+    /// <see cref="KnsbCalendarService.SlugOf"/> nach derselben Regel. Die Nummer der neuen Quelle waere
+    /// bequemer, aber RookHubs bestehende Eintraege haengen am Slug.
     /// </summary>
     public string Slug { get; set; } = "";
 
@@ -22,110 +21,43 @@ public class ParsedKnsbEvent
     public DateOnly StartDate { get; set; }
     public string Url { get; set; } = "";
 
-    /// <summary>
-    /// Bedenkzeit-Klasse als Klartext der "speed"-Taxonomie: "Normaalschaak", "Rapidschaak" oder
-    /// "Snelschaak". Jeder der 177 gemessenen Eintraege trug GENAU einen Wert — <c>null</c> nur,
-    /// falls die Liste (theoretisch) einmal keinen liefert.
-    /// </summary>
+    /// <summary>"Normaalschaak", "Rapidschaak" oder "Snelschaak"; <c>null</c>, wenn die Quelle nichts nennt.</summary>
     public string? Speed { get; set; }
 
-    /// <summary>
-    /// Als "Internetschaak" markiert (event-category 61) — kein Spielort, dasselbe Konzept wie
-    /// ECFs "Online"-Schlagwort.
-    /// </summary>
+    /// <summary>Als "Internetschaak" gefuehrt — kein Spielort.</summary>
     public bool Online { get; set; }
 }
 
 /// <summary>
-/// Der Terminkalender des niederlaendischen Verbands (KNSB, schaakbond.nl).
+/// Der Terminkalender des niederlaendischen Verbands (KNSB).
 ///
-/// <para><b>Ein grosser Zusatz, gemessen am 2026-09-09.</b> <b>177 kuenftige Eintraege</b> gegen
-/// 12 auf chess-results im selben Zeitraum — der Zusatz sind ueberwiegend Klubturniere, die
-/// chess-results nie sieht. Die Spanne reicht bis 2027-09-04, ein ganzes Jahr Vorlauf.</para>
+/// <para><b>Seit Dezember 2026 liegt er auf schaakkalender.nl.</b> Bis dahin stand er als WordPress-Liste auf
+/// schaakbond.nl; die antwortet weiter mit HTTP 200 und JSON, aber LEER. Die Kalenderseiten des Verbands
+/// (schaakbond.nl/toernooien/) binden stattdessen ein Widget ein, das <b>eine</b> oeffentliche JSON-Datei liest:
+/// <c>https://schaakkalender.nl/events/list.json</c> (2026-12-23: 207 Termine, rund 600 KB, kein Blaettern).
+/// Die robots.txt sperrt nur <c>/users</c>.</para>
 ///
-/// <para><b>Es ist WordPress-KERN-REST, nicht das Plugin "The Events Calendar" (ECF/Rumaenien).</b>
-/// Die Antwort ist eine reine JSON-LISTE ohne umschliessendes Objekt, und die Gesamtseitenzahl
-/// steht NUR im Antwort-HEADER <c>X-WP-TotalPages</c> — anders als bei ECF, wo "total_pages" im
-/// Rumpf selbst steht. <c>per_page=100</c> ist die groesste Seite, die WordPress-Kern akzeptiert
-/// (Standard-Deckel); gemessen: <b>2 Seiten</b> fuer alle 177 Eintraege (100 + 77).</para>
+/// <para><b>Dieselben Turniere.</b> Der alte Slug laesst sich aus Name und Startdatum nachbilden: 136 der 140
+/// kuenftigen RookHub-Eintraege dieser Quelle fanden sich so wieder, die uebrigen vier heissen beim Verband
+/// inzwischen anders.</para>
 ///
-/// <para><b>Was fehlt, und zwar STRUKTURELL — nicht nur mit Mehraufwand erreichbar:</b> die Liste
-/// hat kein Enddatum-, Orts-, Anschrift-, Postleitzahl-, Koordinaten-, Rundenzahl- oder
-/// Teilnehmerzahl-Feld. Alle diese Angaben (ausser Rundenzahl/Teilnehmer, die es NIRGENDS gibt)
-/// stehen einzig auf der Detailseite, in einem einzigen <c>&lt;p class=eventtime&gt;</c>-Textblock
-/// (eintaegig <c>"04 September 2027  10:30 - 17.30&lt;br&gt;Boorstraat 107 3513 SE&lt;br&gt;
-/// Utrecht"</c>, mehrtaegig <c>"06 May 2027 - 08 May 2027 &lt;br&gt;Zoetermeer&lt;br&gt;Zoetermeer"</c>)
-/// — auch ueber REST kommt dort nichts mit (<c>"acf": []</c>, die ACF-Custom-Fields sind bewusst
-/// nicht freigegeben). Ein Abruf je Turnier waere noetig, und bei 15 s Wartezeit (siehe unten)
-/// kostet das rund 45 Minuten fuer alle 177 — ein eigener, gedeckelter Nachtlauf analog zum
-/// Rundenplan-Dienst, hier bewusst NICHT gebaut. Diese Quelle liefert deshalb heute nur Name,
-/// Startdatum, Link und Bedenkzeit-Klasse; Enddatum bleibt <c>StartDate</c> gleichgesetzt (bei
-/// den 48 von 177 als "Meerdaags" markierten Eintraegen also nachweislich ungenau), und es gibt
-/// KEINEN Ortstext.</para>
+/// <para><b>Personenbezogene Felder bleiben liegen.</b> Die Datei nennt zu jedem Termin Kontaktperson, E-Mail
+/// und Telefon. Sie werden weder gelesen noch protokolliert — auch nicht in Tests.</para>
 ///
-/// <para><b>Die Bedenkzeit-Klasse ist der eine Lichtblick: sie steht STRUKTURIERT in der Liste.</b>
-/// Die "speed"-Taxonomie traegt bei JEDEM der 177 Eintraege GENAU einen Wert (Term-Ids gemessen
-/// gegen <c>/wp-json/wp/v2/speed</c>: 36 "Normaalschaak" [57], 37 "Rapidschaak" [98], 39
-/// "Snelschaak" [22]) — anders als bei den meisten Quellen des Projekts muss sie hier nicht aus
-/// Freitext erschlossen werden. WordPress-Kern liefert Taxonomien in der Liste nur als
-/// Term-ID-Array; die Namen kommen erst mit <c>_embed=1</c> mit — das aber versechsfacht die
-/// Antwortgroesse (gemessen: 3 Eintraege mit <c>_embed</c> = 184 KB, ohne = 9,7 KB je Eintrag;
-/// hochgerechnet auf alle 177 waeren das rund 11 MB statt der tatsaechlich gemessenen 1,7 MB).
-/// Die drei benoetigten Term-Ids sind deshalb als Konstanten hinterlegt: aendert die Quelle sie,
-/// bleibt <see cref="ParsedKnsbEvent.Speed"/> einfach <c>null</c> statt zu brechen.</para>
-///
-/// <para><b>Die Kategorie "Jeugd"/"Senior" ist KEIN verlaessliches Alters-Schlagwort</b> (anders
-/// als ECFs "Juniors Only"): 43 der 118 mit "Jeugd" markierten Eintraege tragen GLEICHZEITIG
-/// "Senior" (z. B. die offene "Zomeravondcompetitie") — die Tags sagen "fuer diese Mitgliedschaft
-/// zugelassen", nicht "dieses Turnier ist ein Jugendturnier". Sie werden deshalb bewusst NICHT
-/// ausgewertet; Alter/Geschlecht kommen wie sonst ueberall aus dem Namen
-/// (<c>TournamentClassifier</c>, RookHub-seitig).</para>
-///
-/// <para><b>Kein "Meeting"-Aequivalent noetig.</b> <c>event-category=33</c> ("Schaakkalender")
-/// filtert die Liste bereits auf reine Turnier-Ankuendigungen — Kurse/Workshops/Webinare
-/// existieren als eigene Kategorien, aber KEINER der 177 gemessenen Eintraege traegt sie
-/// gleichzeitig. Ein Eintrag traegt "Simultaan" (Simultanveranstaltung) — bewusst NICHT
-/// herausgefiltert, da kein zweites Beispiel eine Regel rechtfertigt.</para>
-///
-/// <para><b>Rechtslage (2026-09-09 geprueft).</b> robots.txt ist Yoast-Standard (kein KI-Bot-Block,
-/// gesperrt nur <c>/testpagina/</c> und <c>/wp-admin/</c>), aber <b>"Crawl-delay: 15"</b> gilt fuer
-/// <c>*</c> und damit auch fuer uns. Kein <c>Content-Signal</c>, kein Scraping-Verbot in den
-/// Nutzungsbedingungen — nur eine urheberrechtliche Klausel gegen Vervielfaeltigung von Texten,
-/// die die Fliesstext-Ausschreibung betrifft, nicht die hier uebernommenen Fakten (Name, Termin,
-/// Link, Bedenkzeit).</para>
-///
-/// <para><b>Kosten eines Durchgangs:</b> 2 Seiten mit 15 s Wartezeit vor der zweiten — rund 15
-/// Sekunden insgesamt (kein Vergleich zu den 45 Minuten, die eine Detailseiten-Ergaenzung kosten
-/// wuerde).</para>
+/// <para><b>Enddatum und Ort stuenden jetzt in der Datei</b> (<c>date_end</c>, <c>city</c>, <c>address</c>), werden
+/// aber noch nicht uebernommen. Beim Enddatum ist Vorsicht noetig: die Datei nennt nur Termine, die noch nicht
+/// begonnen haben — ein laufendes Turnier saehe fuer RookHubs Verschwunden-Erkennung wie abgesagt aus.</para>
 /// </summary>
 public class KnsbCalendarService
 {
-    internal const string AllowedHost = "schaakbond.nl";
+    internal const string AllowedHost = "schaakkalender.nl";
 
-    private const string EventsUrl = "https://schaakbond.nl/wp-json/wp/v2/event";
+    internal const string EventsUrl = "https://schaakkalender.nl/events/list.json";
 
-    /// <summary>Kategorie 33 = "Schaakkalender" — filtert die Turnierliste auf echte Ankuendigungen.</summary>
-    private const int CalendarCategoryId = 33;
+    /// <summary>"Internetschaak" — die Online-Kategorie (gemessen 2026-12-23).</summary>
+    private const int OnlineCategoryId = 9;
 
-    /// <summary>Die groesste Seitengroesse, die WordPress-Kern-REST akzeptiert (Standard-Deckel).</summary>
-    internal const int PageSize = 100;
-
-    /// <summary>Deckel je Durchgang. Gemessen: 2 Seiten fuer alle 177 Eintraege — reichlich Luft.</summary>
-    internal const int MaxPages = 10;
-
-    /// <summary>Die robots.txt der Quelle nennt "Crawl-delay: 15" fuer "*".</summary>
-    internal static readonly TimeSpan CrawlDelay = TimeSpan.FromSeconds(15);
-
-    // Term-Ids der "speed"-Taxonomie, gemessen am 2026-09-09 gegen /wp-json/wp/v2/speed. Ohne
-    // _embed abgefragt (siehe Klassen-Kommentar) — aendern sie sich, bleibt Speed einfach null.
-    private const int SpeedNormal = 36;
-    private const int SpeedRapid = 37;
-    private const int SpeedBlitz = 39;
-
-    /// <summary>"Internetschaak" — die Online-Kategorie, ebenfalls am 2026-09-09 gemessen (11 von 177).</summary>
-    private const int OnlineCategoryId = 61;
-
-    private static readonly Regex SlugDateSuffix = new(@"-(\d{4})-(\d{2})-(\d{2})$", RegexOptions.Compiled);
+    private static readonly Regex ClockTime = new(@"\b\d{1,2}[:.]\d{2}\b", RegexOptions.Compiled);
 
     private readonly HttpClient _http;
     private readonly ILogger<KnsbCalendarService> _log;
@@ -138,168 +70,128 @@ public class KnsbCalendarService
 
     public async Task<List<ParsedKnsbEvent>> FetchAsync(DateOnly from, CancellationToken ct = default)
     {
-        var events = new List<ParsedKnsbEvent>();
+        var all = ParseEvents(await GetAsync(EventsUrl, ct));
 
-        // Zwei Eintraege im gemessenen Bestand teilten sich Id UND Slug — vermutlich ein
-        // Seiten-Grenzfall der Standard-Sortierung zwischen zwei Abrufen. Ohne Entdopplung stuende
-        // ein Turnier zweimal im Verzeichnis.
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Genau so fiel die alte Adresse aus: HTTP 200, gueltiges JSON, keine Zeile.
+        if (all.Count == 0)
+            _log.LogWarning("KNSB: {Url} lieferte keinen einzigen Termin — Quelle umgezogen oder umgebaut?", EventsUrl);
 
-        var pages = 1;
-        for (var page = 1; page <= Math.Min(pages, MaxPages); page++)
-        {
-            if (page > 1) await Task.Delay(CrawlDelay, ct);
-
-            var (body, totalPages) = await GetPageAsync(
-                $"{EventsUrl}?event-category={CalendarCategoryId}&per_page={PageSize}&page={page}", ct);
-            if (body is null) break;
-
-            pages = Math.Max(pages, totalPages);
-            foreach (var e in ParseEvents(body))
-            {
-                if (e.StartDate < from || !seen.Add(e.Slug)) continue;
-                events.Add(e);
-            }
-        }
-
+        var events = all.Where(e => e.StartDate >= from).OrderBy(e => e.StartDate).ToList();
         _log.LogInformation(
             "KNSB-Kalender ab {From}: {Count} Turniere, {Online} online, Bedenkzeit {Normal}/{Rapid}/{Blitz} (Normaal/Rapid/Snelschaak)",
             from, events.Count, events.Count(e => e.Online),
             events.Count(e => e.Speed == "Normaalschaak"),
             events.Count(e => e.Speed == "Rapidschaak"),
             events.Count(e => e.Speed == "Snelschaak"));
-        return [.. events.OrderBy(e => e.StartDate)];
+        return events;
     }
 
-    private async Task<(string? Body, int TotalPages)> GetPageAsync(string url, CancellationToken ct)
+    private async Task<string> GetAsync(string url, CancellationToken ct)
     {
         var target = new Uri(url);
         EnsureAllowedTarget(target);
 
         using var response = await _http.GetAsync(target, ct);
         var body = await response.Content.ReadAsStringAsync(ct);
-        if (!response.IsSuccessStatusCode)
-        {
-            _log.LogWarning("KNSB: {Url} antwortete {Status}", url, (int)response.StatusCode);
-            return (null, 1);
-        }
-
-        // Seit 2026-09-14 liefert schaakbond.nl unserem VPN-Ausgang (Rechenzentrums-IP) statt
-        // der JSON-Liste eine JavaScript-Warteseite: HTTP 200, text/html, rund 12 kB,
-        // „<title>One moment, please...</title>", Server openresty. Von einer privaten IP kommt
-        // dieselbe Adresse unveraendert als JSON (gemessen 2026-09-15: 186 Eintraege). Die Seite
-        // ist eine Sperre gegen die IP, keine geaenderte Schnittstelle — und sie wird bewusst NICHT
-        // umgangen (kein Loesen der Challenge, kein anderer User-Agent). Gemeldet wird sie als
-        // Quellenfehler mit Auszug, nicht als Parser-Absturz.
+        var status = (int)response.StatusCode;
+        var mediaType = response.Content.Headers.ContentType?.MediaType;
         try
         {
-            SourceResponse.EnsureJson("KNSB", (int)response.StatusCode,
-                response.Content.Headers.ContentType?.MediaType, body);
+            // Eine Fehlerantwort ist KEIN leerer Kalender. Und eine Sperrseite (HTTP 200, text/html) wird
+            // gemeldet, nicht umgangen.
+            if (!response.IsSuccessStatusCode) throw new SourceResponseException("KNSB", status, mediaType, SourceResponse.ExcerptOf(body));
+            SourceResponse.EnsureJson("KNSB", status, mediaType, body);
         }
         catch (SourceResponseException ex)
         {
             _log.LogWarning("{Message}", ex.Message);
             throw;
         }
-
-        // WordPress-Kern-REST traegt die Gesamtseitenzahl NUR im Header — anders als bei ECF
-        // ("The Events Calendar"), wo "total_pages" im JSON-Rumpf selbst steht.
-        var totalPages = response.Headers.TryGetValues("X-WP-TotalPages", out var values)
-            && int.TryParse(values.FirstOrDefault(), out var n) ? Math.Max(1, n) : 1;
-        return (body, totalPages);
+        return body;
     }
 
-    /// <summary>Eine Seite Termine — eine reine JSON-Liste, kein umschliessendes Objekt.</summary>
+    /// <summary>Die Termine aus <c>{"items": [...]}</c>, je Slug genau einer.</summary>
     internal static List<ParsedKnsbEvent> ParseEvents(string json)
     {
         var results = new List<ParsedKnsbEvent>();
         using var document = JsonDocument.Parse(json);
-        if (document.RootElement.ValueKind != JsonValueKind.Array) return results;
+        if (document.RootElement.ValueKind != JsonValueKind.Object
+            || !document.RootElement.TryGetProperty("items", out var items)
+            || items.ValueKind != JsonValueKind.Array) return results;
 
-        foreach (var row in document.RootElement.EnumerateArray())
+        var rows = items.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.Object).ToList();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        // Nach Nummer: bei zwei gleichnamigen Terminen am selben Tag behaelt immer derselbe den blanken Slug.
+        foreach (var row in rows.OrderBy(r => Number(r, "event_id") ?? int.MaxValue))
         {
-            if (row.ValueKind != JsonValueKind.Object) continue;
+            if (Number(row, "event_id") is not { } id || Text(row, "name") is not { Length: > 0 } name) continue;
+            if (!DateOnly.TryParseExact(Text(row, "date_start"), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out var start)) continue;
+            if (row.TryGetProperty("hidden", out var hidden) && hidden.ValueKind == JsonValueKind.True) continue;
 
-            var slug = Text(row, "slug");
-            var title = Decode(RenderedText(row, "title"));
-            if (slug is not { Length: > 0 } || title is not { Length: > 0 }) continue;
+            // "proxy_for" = einzelner Termin eines groesseren Turniers. Manche Veranstalter tragen dort ihr
+            // Tagesprogramm ein ("Ronde 1 13:00", "Schakersmaaltijd 18:00"): das ist kein eigener Termin. Ob das
+            // Turnier selbst dasteht, sagt nichts: hat es begonnen, fehlt es, und der Rest des Programms bleibt.
+            var parentId = Number(row, "proxy_for");
+            if (parentId is not null && ClockTime.IsMatch(name)) continue;
 
-            var start = StartDateFromSlug(slug);
-            if (start is null) continue;
-
-            var categories = IntArray(row, "event-category");
-            var speedTerms = IntArray(row, "speed");
+            var slug = SlugOf(name, start);
+            if (!seen.Add(slug) && !seen.Add(slug = $"{slug}-{id}")) continue;
 
             results.Add(new ParsedKnsbEvent
             {
                 Slug = slug,
-                Name = title,
-                StartDate = start.Value,
-                Url = Text(row, "link") ?? "",
-                Speed = SpeedNameOf(speedTerms),
-                Online = categories.Contains(OnlineCategoryId),
+                Name = DisplayName(name, parentId is null ? null : Text(row, "parent_name")),
+                StartDate = start,
+                Url = parentId is { } parent
+                    ? $"https://{AllowedHost}/events/{parent}?round={id}"
+                    : $"https://{AllowedHost}/events/{id}",
+                Speed = row.TryGetProperty("speed", out var speed) && speed.ValueKind == JsonValueKind.Object
+                    ? Text(speed, "name") : null,
+                Online = HasCategory(row, OnlineCategoryId),
             });
         }
         return results;
     }
 
+    /// <summary>"Ronde 4" allein sagt im Verzeichnis nichts — der Name des Turniers gehoert davor.</summary>
+    private static string DisplayName(string name, string? parentName) =>
+        parentName is { Length: > 0 } && !name.Contains(parentName, StringComparison.OrdinalIgnoreCase)
+            ? $"{parentName}, {name}" : name;
+
     /// <summary>
-    /// Das Startdatum steckt als Suffix im Slug — die Liste hat sonst kein Datumsfeld (<c>date</c>/
-    /// <c>modified</c> sind Bearbeitungszeitstempel, nicht der Turniertermin). Gemessen: bei ALLEN
-    /// 177 kuenftigen Eintraegen vorhanden. Ein Slug ohne (oder mit unplausiblem) Datumssuffix
-    /// wird uebersprungen statt geraten.
+    /// Der Slug, den WordPress aus Name und Startdatum gebildet haette: Akzente weg, klein, Punkt/Schraegstrich/
+    /// Gedankenstrich und Leerraum als "-", alles Uebrige gestrichen. Aus dem NAMEN DER QUELLE, nicht aus dem
+    /// Anzeigenamen. An dieser Regel haengt die Kennung der bestehenden RookHub-Eintraege.
     /// </summary>
-    internal static DateOnly? StartDateFromSlug(string slug)
+    internal static string SlugOf(string name, DateOnly start)
     {
-        var m = SlugDateSuffix.Match(slug);
-        if (!m.Success) return null;
-        if (!int.TryParse(m.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var y)
-            || !int.TryParse(m.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var mo)
-            || !int.TryParse(m.Groups[3].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var d))
+        var slug = new StringBuilder();
+        foreach (var c in name.Normalize(NormalizationForm.FormD).ToLowerInvariant())
         {
-            return null;
+            if (char.IsAsciiLetterOrDigit(c) || c == '_') slug.Append(c);
+            else if (c is '.' or '/' or '-' or '–' or '—' || char.IsWhiteSpace(c))
+            {
+                if (slug.Length > 0 && slug[^1] != '-') slug.Append('-');
+            }
         }
-
-        try { return new DateOnly(y, mo, d); }
-        catch (ArgumentOutOfRangeException) { return null; }
-    }
-
-    private static string? SpeedNameOf(List<int> speedTerms)
-    {
-        if (speedTerms.Contains(SpeedRapid)) return "Rapidschaak";
-        if (speedTerms.Contains(SpeedBlitz)) return "Snelschaak";
-        if (speedTerms.Contains(SpeedNormal)) return "Normaalschaak";
-        return null;
+        return $"{slug.ToString().Trim('-')}-{start:yyyy-MM-dd}";
     }
 
     // ----- Hilfen ------------------------------------------------------------
 
     private static string? Text(JsonElement row, string name) =>
         row.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
-            ? value.GetString()?.Trim() : null;
+            ? WebUtility.HtmlDecode(value.GetString())?.Trim() : null;
 
-    /// <summary>"title"/"content"/"excerpt" liegen als <c>{"rendered": "..."}</c> vor.</summary>
-    private static string? RenderedText(JsonElement row, string name) =>
-        row.TryGetProperty(name, out var wrapper) && wrapper.ValueKind == JsonValueKind.Object
-        && wrapper.TryGetProperty("rendered", out var value) && value.ValueKind == JsonValueKind.String
-            ? value.GetString()?.Trim() : null;
+    private static int? Number(JsonElement row, string name) =>
+        row.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number
+        && value.TryGetInt32(out var n) ? n : null;
 
-    private static List<int> IntArray(JsonElement row, string name)
-    {
-        var result = new List<int>();
-        if (!row.TryGetProperty(name, out var list) || list.ValueKind != JsonValueKind.Array) return result;
-
-        foreach (var item in list.EnumerateArray())
-            if (item.ValueKind == JsonValueKind.Number && item.TryGetInt32(out var n)) result.Add(n);
-        return result;
-    }
-
-    /// <summary>Titel kommen mit HTML-Entitaeten ("Maasstad &amp;#8217;87"). Ohne Aufloesung stuenden sie so im Kalender.</summary>
-    private static string? Decode(string? text) =>
-        text is { Length: > 0 } ? Empty(HttpUtility.HtmlDecode(text)) : null;
-
-    private static string? Empty(string? text) =>
-        text is { Length: > 0 } && text.Trim() is { Length: > 0 } value ? value : null;
+    private static bool HasCategory(JsonElement row, int id) =>
+        row.TryGetProperty("categories", out var list) && list.ValueKind == JsonValueKind.Array
+        && list.EnumerateArray().Any(c => c.ValueKind == JsonValueKind.Object && Number(c, "category_id") == id);
 
     internal static void EnsureAllowedTarget(Uri url) => SourceHostGuard.Ensure(url, AllowedHost);
 }

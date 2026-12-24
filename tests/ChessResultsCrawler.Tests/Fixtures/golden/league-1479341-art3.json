@@ -11,7 +11,13 @@
   "ParseAvailableRoundsAsync(max=5)": [
     1
   ],
-  "ParseRoundHeadingsAsync": [],
+  "ParseRoundHeadingsAsync": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
   "ParseTournamentNameAsync": "TMM Gebietsklasse West 2026/2027",
   "ParseTournamentDetailsAsync": {
     "DateText": null,

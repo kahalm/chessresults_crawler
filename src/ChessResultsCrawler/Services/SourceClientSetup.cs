@@ -114,8 +114,7 @@ internal static class SourceClientSetup
 
         services.AddSourceClient<WcuCalendarService>(60);
 
-        // Die Niederlande verlangen in ihrer robots.txt 15 Sekunden zwischen zwei Abrufen. Bei zwei
-        // Seiten ist das ein Durchgang von rund 17 Sekunden — der Zeitrahmen muss das aushalten.
+        // Die Niederlande liefern den ganzen Kalender in EINER Datei (rund 600 KB).
         services.AddSourceClient<KnsbCalendarService>(90);
 
         services.AddSourceClient<FrsahCalendarService>(60);

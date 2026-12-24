@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using ChessResultsCrawler.Data;
 using ChessResultsCrawler.Models;
 using Microsoft.EntityFrameworkCore;
@@ -145,8 +146,32 @@ internal sealed class TournamentCrawlJob
 
         // Finalen Status IMMER persistieren — auch bei Cancellation. Mit dem (bereits gecancelten)
         // ct würde dieser Save erneut werfen → der Job bliebe für immer auf Running stehen.
+        if (job.Status != CrawlJobStatus.Failed)
+        {
+            await _db.SaveChangesAsync(CancellationToken.None);
+            return job;
+        }
+        return await SaveFailureAsync(job);
+    }
+
+    /// <summary>
+    /// Den Fehlerstatus auf einem LEEREN ChangeTracker speichern. Scheiterte der Crawl an einem SaveChanges
+    /// (z. B. doppelte Brettnummer), sind die fehlerhaften Zeilen noch vorgemerkt: derselbe Kontext schickte sie
+    /// mit dem Status erneut ab, scheiterte wieder, und der Auftrag blieb bis zum Neustart auf Running.
+    /// Neu laden statt <c>Attach(job)</c>, weil der Auftrag über sein Turnier an eben diesen Zeilen hängt.
+    /// </summary>
+    private async Task<CrawlJob> SaveFailureAsync(CrawlJob job)
+    {
+        _db.ChangeTracker.Clear();
+        var stored = await _db.CrawlJobs.FirstOrDefaultAsync(j => j.Id == job.Id, CancellationToken.None);
+        if (stored is null) return job;
+
+        stored.Status = job.Status;
+        stored.ErrorMessage = job.ErrorMessage;
+        stored.TournamentId = job.TournamentId;
+        stored.CompletedAt = job.CompletedAt;
         await _db.SaveChangesAsync(CancellationToken.None);
-        return job;
+        return stored;
     }
 
     private static void FailWith(CrawlJob job, Exception ex)
@@ -209,7 +234,10 @@ internal sealed class TournamentCrawlJob
             tournament.Location = details.Location;
         if (details.DateText is not null)
             tournament.DateText = details.DateText;
-        tournament.GroupsJson = TournamentGroups.Serialize(details.Groups, tournament.ChessResultsId);
+        // Blendet die Seite ihre Details aus, sagt das Fehlen der Gruppen nichts: die bekannten bleiben.
+        if (details.Groups.Count > 0 || !art0Html.Contains(ChessResultsQueries.AllDetailsButton, StringComparison.Ordinal))
+            tournament.GroupsJson = TournamentGroups.Serialize(details.Groups, tournament.ChessResultsId);
+        await FetchHiddenDetailsAsync(tournament, resolvedUrl, art0Html, ct);
 
         switch (job.JobType)
         {
@@ -232,6 +260,49 @@ internal sealed class TournamentCrawlJob
         }
 
         await _db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Turniere, deren ausgeblendete Details schon geholt wurden (prozessweit): nennen sie kein Datum,
+    /// fragt nicht jeder weitere Crawl dasselbe noch einmal.</summary>
+    private static readonly ConcurrentDictionary<string, byte> HiddenDetailsFetched = new();
+
+    /// <summary>
+    /// Bei Turnieren, die laenger als fuenf Tage vorbei sind, versteckt chess-results die Turnierdetails hinter dem
+    /// Knopf <c>cb_alleDetails</c>. Der GET traegt dann weder Datum noch Rundenzahl: RookHub hielt solche
+    /// Turniere fuer laufend und liess sie taeglich neu crawlen. Fehlt eine der beiden Angaben, wird der Knopf
+    /// EINMAL je Turnier „gedrueckt"; danach steht sie im Bestand. Ein Fehlschlag kostet nur die Angaben,
+    /// nicht den Crawl.
+    /// </summary>
+    private async Task FetchHiddenDetailsAsync(Tournament tournament, string resolvedUrl, string art0Html, CancellationToken ct)
+    {
+        if (!string.IsNullOrWhiteSpace(tournament.DateText) && tournament.TotalRounds > 0) return;
+        if (!art0Html.Contains(ChessResultsQueries.AllDetailsButton, StringComparison.Ordinal)) return;
+        if (HiddenDetailsFetched.ContainsKey(tournament.ChessResultsId)) return;
+
+        try
+        {
+            var page = await _transport.PostBackAsync(
+                ChessResultsTransport.BuildPageUrl(resolvedUrl, "art=0&turdet=YES"),
+                form => ChessResultsQueries.AllDetailsForm(form, "Turnierdetails anzeigen"), ct);
+
+            var details = await _parser.ParseTournamentDetailsAsync(page.Body);
+            tournament.DateText = details.DateText ?? tournament.DateText;
+            tournament.Location = details.Location ?? tournament.Location;
+            if (details.Groups.Count > 0)
+                tournament.GroupsJson = TournamentGroups.Serialize(details.Groups, tournament.ChessResultsId);
+            if (await _parser.ParseTotalRoundsAsync(page.Body) is { } rounds)
+                tournament.TotalRounds = rounds;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "Tournament {Id}: hidden tournament details could not be fetched", tournament.ChessResultsId);
+            return;
+        }
+
+        // Erst speichern, dann als geholt merken: scheitert der Crawl spaeter, verwirft SaveFailureAsync alles
+        // Ungespeicherte, und gefragt wird kein zweites Mal.
+        await _db.SaveChangesAsync(ct);
+        HiddenDetailsFetched.TryAdd(tournament.ChessResultsId, 0);
     }
 
     public async Task CrawlPlayerDetailsAsync(string chessResultsId, List<int> playerSnrs, CancellationToken ct = default)

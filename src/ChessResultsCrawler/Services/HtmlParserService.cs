@@ -21,8 +21,8 @@ public class HtmlParserService
         PairingsParser.ParseTeamPairingsAsync(html);
 
     /// <inheritdoc cref="PairingsParser.ParseIndividualPairingsAsync"/>
-    public Task<List<ParsedPairing>> ParseIndividualPairingsAsync(string html) =>
-        PairingsParser.ParseIndividualPairingsAsync(html);
+    public Task<List<ParsedPairing>> ParseIndividualPairingsAsync(string html, int? round = null) =>
+        PairingsParser.ParseIndividualPairingsAsync(html, round);
 
     /// <inheritdoc cref="PairingsParser.IsTeamPairingsPageAsync"/>
     public Task<bool> IsTeamPairingsPageAsync(string html) =>

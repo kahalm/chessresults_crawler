@@ -7,7 +7,10 @@
   "ParseTotalRoundsAsync": null,
   "ParseAvailableRoundsAsync": [],
   "ParseAvailableRoundsAsync(max=5)": [],
-  "ParseRoundHeadingsAsync": [],
+  "ParseRoundHeadingsAsync": [
+    1,
+    2
+  ],
   "ParseTournamentNameAsync": "2. BUNDESLIGA MITTE AUT 2025/2026",
   "ParseTournamentDetailsAsync": {
     "DateText": null,

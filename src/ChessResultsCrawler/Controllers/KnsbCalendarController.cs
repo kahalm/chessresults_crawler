@@ -5,16 +5,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace ChessResultsCrawler.Controllers;
 
 /// <summary>
-/// Der Terminkalender des niederlaendischen Verbands (KNSB, schaakbond.nl). Zustandslos wie die
+/// Der Terminkalender des niederlaendischen Verbands (KNSB, schaakkalender.nl). Zustandslos wie die
 /// uebrigen Routen.
 ///
-/// <para>177 kuenftige Eintraege gegen 12 auf chess-results (gemessen 2026-09-09) — aber Enddatum,
-/// Ort, Anschrift, Postleitzahl, Koordinaten, Rundenzahl und Teilnehmerzahl fehlen strukturell in
-/// dieser Liste; sie stehen (Enddatum/Ort/Anschrift) allenfalls auf der Detailseite, siehe
-/// <see cref="KnsbCalendarService"/>.</para>
-///
-/// <para>Ein Durchgang holt zwei Seiten zu je 100 Eintraegen mit der Wartezeit aus der robots.txt
-/// der Quelle dazwischen und dauert damit rund 15 Sekunden.</para>
+/// <para>Rund 200 kuenftige Eintraege gegen 12 auf chess-results. Enddatum und Ort werden noch nicht
+/// uebernommen, siehe <see cref="KnsbCalendarService"/>. Ein Durchgang ist EIN Abruf.</para>
 /// </summary>
 [ApiController]
 [Route("api/knsb-calendar")]

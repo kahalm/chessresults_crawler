@@ -3,13 +3,12 @@ namespace ChessResultsCrawler.DTOs;
 using ChessResultsCrawler.Services;
 
 /// <summary>
-/// Ein Turnier aus dem Kalender des niederlaendischen Verbands (KNSB). Enddatum, Ort, Anschrift,
-/// Postleitzahl, Koordinaten, Rundenzahl und Teilnehmerzahl fehlen bewusst — die Liste dieser
-/// Quelle liefert sie strukturell nicht (siehe <see cref="KnsbCalendarService"/>).
+/// Ein Turnier aus dem Kalender des niederlaendischen Verbands (KNSB). Enddatum und Ort
+/// fehlen bewusst (siehe <see cref="KnsbCalendarService"/>).
 /// </summary>
 public class KnsbEventResponse
 {
-    /// <summary>Der WordPress-Slug — deterministische Kennung dieser Quelle.</summary>
+    /// <summary>Name und Startdatum als Slug — deterministische Kennung dieser Quelle.</summary>
     public string Slug { get; set; } = "";
 
     public string Name { get; set; } = "";

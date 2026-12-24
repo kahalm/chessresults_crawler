@@ -11,7 +11,10 @@
   "ParseAvailableRoundsAsync(max=5)": [
     1
   ],
-  "ParseRoundHeadingsAsync": [],
+  "ParseRoundHeadingsAsync": [
+    1,
+    2
+  ],
   "ParseTournamentNameAsync": "1. BUNDESLIGA AUT 2026/2027",
   "ParseTournamentDetailsAsync": {
     "DateText": null,

@@ -117,7 +117,9 @@
     4,
     5
   ],
-  "ParseRoundHeadingsAsync": [],
+  "ParseRoundHeadingsAsync": [
+    1
+  ],
   "ParseTournamentNameAsync": "46th Chess Olympiad Samarkand 2026 Open",
   "ParseTournamentDetailsAsync": {
     "DateText": null,

@@ -149,7 +149,11 @@ internal static class PairingsParser
     /// Die Spalten kommen aus der Kopfzeile (<see cref="FindIndividualPairingColumns"/>); fehlt sie oder
     /// nennt sie die Spalten nicht, gelten die festen Positionen dieses Standardlayouts.
     /// </summary>
-    public static async Task<List<ParsedPairing>> ParseIndividualPairingsAsync(string html)
+    /// <param name="round">Die gewuenschte Runde. Ein Einzel-RUNDENTURNIER zeigt unter <c>art=2&amp;rd=N</c> trotzdem
+    /// ALLE Runden in EINER Tabelle, getrennt durch Zwischenzeilen („1. Runde am 02.12.2018 um 8:30", tnr394375).
+    /// Traegt die Tabelle solche Ueberschriften, zaehlen nur die Zeilen unter der dieser Runde; ohne
+    /// Ueberschriften (oder ohne Rundenangabe) alle.</param>
+    public static async Task<List<ParsedPairing>> ParseIndividualPairingsAsync(string html, int? round = null)
     {
         var pairings = new List<ParsedPairing>();
         var document = await OpenAsync(html);
@@ -161,8 +165,21 @@ internal static class PairingsParser
         var allRows = table.QuerySelectorAll(":scope > tr, :scope > tbody > tr");
         var col = FindIndividualPairingColumns(allRows) ?? StandardIndividualColumns;
 
+        var filterByHeading = round is not null && allRows.Any(r => HeadingRoundOfRow(r) is not null);
+        int? currentRound = null;
+
         foreach (var row in allRows)
         {
+            if (filterByHeading)
+            {
+                if (HeadingRoundOfRow(row) is { } heading)
+                {
+                    currentRound = heading;
+                    continue;
+                }
+                if (currentRound != round) continue;
+            }
+
             var cells = row.QuerySelectorAll(":scope > td").ToList();
             if (cells.Count < col.MinCells) continue;
             if (row.QuerySelectorAll(":scope > th").Length > 0) continue;
@@ -297,21 +314,39 @@ internal static class PairingsParser
         var rounds = new SortedSet<int>();
         foreach (var cell in document.QuerySelectorAll("table.CRs1 td, table.CRs2 td"))
         {
-            var text = cell.TextContent.Trim();
-            if (text.Length is 0 or > 20) continue;
-            var m = RoundHeading.Match(text);
-            if (!m.Success) continue;
-            var digits = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
-            if (int.TryParse(digits, out var rd) && rd is >= 1 and <= MaxHeadingRound) rounds.Add(rd);
+            if (HeadingRound(cell.TextContent) is { } rd) rounds.Add(rd);
         }
         return [.. rounds];
+    }
+
+    /// <summary>Die Rundennummer, wenn der GANZE Text eine Rundenueberschrift ist, sonst <c>null</c>.</summary>
+    private static int? HeadingRound(string cellText)
+    {
+        var text = cellText.Trim();
+        if (text.Length is 0 or > MaxHeadingLength) return null;
+        var m = RoundHeading.Match(text);
+        if (!m.Success) return null;
+        var digits = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+        return int.TryParse(digits, out var rd) && rd is >= 1 and <= MaxHeadingRound ? rd : null;
+    }
+
+    /// <summary>Die Runde einer ZWISCHENZEILE: genau eine Zelle, und die ist eine Rundenueberschrift.</summary>
+    private static int? HeadingRoundOfRow(IElement row)
+    {
+        var cells = row.QuerySelectorAll(":scope > td, :scope > th");
+        return cells.Length == 1 ? HeadingRound(cells[0].TextContent) : null;
     }
 
     /// <summary>Obergrenze gegen Unsinn (eine Jahreszahl o. Ae. in einer Kopfzelle).</summary>
     private const int MaxHeadingRound = 99;
 
+    /// <summary>Laenger ist keine Ueberschrift („10. Runde am 02.12.2018 um 08:30 Uhr" hat 36 Zeichen).</summary>
+    private const int MaxHeadingLength = 60;
+
+    // Mit oder ohne Termin dahinter: „8. Runde", „1. Runde am 02.12.2018 um 8:30", „Round 1 on 2018/12/02 at 8:30".
+    // Der Termin muss mit einem Datum beginnen — Fliesstext („3. Runde verschoben") bleibt draussen.
     private static readonly System.Text.RegularExpressions.Regex RoundHeading = new(
-        @"^(?:(\d{1,2})\.\s*Runde|Round\s+(\d{1,2}))$",
+        @"^(?:(\d{1,2})\.\s*Runde|Round\s+(\d{1,2}))(?:\s+(?:am|on)\s+\d{1,4}[./-]\d{1,2}[./-]\d{1,4}\b.*)?$",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     private static string NormalizeResult(string result)

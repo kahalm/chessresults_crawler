@@ -22,7 +22,9 @@
   "ParseTotalRoundsAsync": null,
   "ParseAvailableRoundsAsync": [],
   "ParseAvailableRoundsAsync(max=5)": [],
-  "ParseRoundHeadingsAsync": [],
+  "ParseRoundHeadingsAsync": [
+    1
+  ],
   "ParseTournamentNameAsync": null,
   "ParseTournamentDetailsAsync": {
     "DateText": null,

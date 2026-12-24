@@ -30,6 +30,20 @@ internal sealed class ChessResultsQueries
         return await _parser.ParseTeamNamesAsync(html);
     }
 
+    /// <summary>Der Knopf, hinter dem chess-results die Details aelterer Turniere versteckt.</summary>
+    internal const string AllDetailsButton = "cb_alleDetails";
+
+    /// <summary>Das Formular dieses Knopfs. <paramref name="label"/> ist die Beschriftung in der Sprache der Seite.</summary>
+    internal static Dictionary<string, string> AllDetailsForm(AspNetFormState form, string label) => new()
+    {
+        ["__EVENTTARGET"] = "",
+        ["__EVENTARGUMENT"] = "",
+        ["__VIEWSTATE"] = form.ViewState,
+        ["__VIEWSTATEGENERATOR"] = form.ViewStateGenerator,
+        ["__EVENTVALIDATION"] = form.EventValidation,
+        [AllDetailsButton] = label,
+    };
+
     /// <summary>
     /// Kopfdaten EINES Turniers, ohne es zu importieren: Termin, Ort, Rundenzahl und die
     /// BEDENKZEIT. Ein Seitenabruf (art=0 mit turdet=YES — nur diese Ansicht traegt die
@@ -50,15 +64,7 @@ internal sealed class ChessResultsQueries
         // sonst nichts; genau daran lieferte der Endpunkt anfangs ueberall `null`.
         var page = await _transport.PostBackAsync(
             $"https://chess-results.com/tnr{chessResultsId}.aspx?lan=1&art=0&turdet=YES",
-            form => new Dictionary<string, string>
-            {
-                ["__EVENTTARGET"] = "",
-                ["__EVENTARGUMENT"] = "",
-                ["__VIEWSTATE"] = form.ViewState,
-                ["__VIEWSTATEGENERATOR"] = form.ViewStateGenerator,
-                ["__EVENTVALIDATION"] = form.EventValidation,
-                ["cb_alleDetails"] = "Show tournament details",
-            }, ct);
+            form => AllDetailsForm(form, "Show tournament details"), ct);
 
         var html = page.Body;
         var details = await _parser.ParseTournamentDetailsAsync(html);
