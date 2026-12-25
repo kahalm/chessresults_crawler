@@ -95,6 +95,7 @@ internal static class SourceClientSetup
 
         // Deutscher Schachbund: ein Durchgang holt zwei Seiten je Region und haelt dazwischen die
         // Wartezeit ein, die die robots.txt nennt.
+        services.AddSingleton<SchachbundRegionMemory>();
         services.AddSourceClient<SchachbundCalendarService>(45);
 
         // England: zwei geblaetterte Endpunkte je Durchgang, dazwischen die Wartezeit aus der

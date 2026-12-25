@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace ChessResultsCrawler.Controllers;
 
 /// <summary>
-/// Die Turnierdatenbank des Deutschen Schachbunds. Zustandslos wie die uebrigen Routen.
+/// Die Turnierdatenbank des Deutschen Schachbunds. Anders als die uebrigen Quellen nicht zustandslos: der letzte Stand
+/// je Region bleibt in der Datenbank, damit eine unlesbare Region nicht in der Antwort fehlt.
 ///
 /// <para>Sie ist ein reines MELDE-System — der Veranstalter traegt seinen Termin selbst ein, ohne
 /// Swiss-Manager. Deshalb stehen hier Vereins-Abendturniere, Jugend-Cups, Fernschach,

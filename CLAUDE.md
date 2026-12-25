@@ -127,6 +127,7 @@ die RookHub-Version (`v0.x.y`) und werden nur auf ausdruecklichen Zuruf gesetzt.
 | TeamPairings | Mannschaftspaarungen | RoundId, MatchNumber, HomeTeamId, AwayTeamId, HomeScore, AwayScore |
 | PlayerResults | Einzelergebnisse | RoundId, PlayerId, BoardNumber, Result |
 | CrawlJobs | Job-Tracking | TournamentId, ChessResultsId, JobType, Status, ErrorMessage |
+| SchachbundRegionStates | Letzter Stand je Region der Schachbund-Turnierdatenbank; springt ein, solange die Regionsseite nicht lesbar ist (hoechstens 14 Tage) | Region (PK), EventsJson, UnreadableSince |
 
 **Aufbewahrung** (`Services/RetentionService.cs`, beim Start und dann täglich): abgeschlossene/fehlgeschlagene
 CrawlJobs 30 Tage nach ihrem Ende, PlayerClubs-Zeilen ohne Auffrischung seit 180 Tagen werden gelöscht. Turniere und

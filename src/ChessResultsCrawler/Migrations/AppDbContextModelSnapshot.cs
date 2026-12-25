@@ -277,6 +277,23 @@ namespace ChessResultsCrawler.Migrations
                     b.ToTable("Rounds");
                 });
 
+            modelBuilder.Entity("ChessResultsCrawler.Models.SchachbundRegionState", b =>
+                {
+                    b.Property<string>("Region")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("EventsJson")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("UnreadableSince")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Region");
+
+                    b.ToTable("SchachbundRegionStates");
+                });
+
             modelBuilder.Entity("ChessResultsCrawler.Models.Team", b =>
                 {
                     b.Property<int>("Id")

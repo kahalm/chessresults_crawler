@@ -122,14 +122,29 @@ public class SchachbundCalendarService
     internal static bool HasFeed(string region) => !RegionsWithoutFeed.Contains(region);
 
     private readonly HttpClient _http;
+    private readonly SchachbundRegionMemory _memory;
     private readonly ILogger<SchachbundCalendarService> _log;
 
-    public SchachbundCalendarService(HttpClient http, ILogger<SchachbundCalendarService> log)
+    /// <summary>Pause vor jedem Regions-Abruf; nur Tests setzen sie herunter.</summary>
+    internal TimeSpan Delay { get; init; } = CrawlDelay;
+
+    public SchachbundCalendarService(HttpClient http, SchachbundRegionMemory memory,
+        ILogger<SchachbundCalendarService> log)
     {
         _http = http;
+        _memory = memory;
         _log = log;
     }
 
+    /// <summary>
+    /// Alle Termine ab <paramref name="from"/>. Fuer eine Region, die gerade nicht lesbar ist, steht ihr letzter Stand
+    /// darin (<see cref="SchachbundRegionMemory"/>). Gibt es keinen, weil sie nie gelesen wurde, scheitert der ganze
+    /// Durchgang — der Aufrufer hielte die fehlenden Turniere sonst fuer zurueckgezogen. Beides ist befristet.
+    ///
+    /// <para>Nicht lesbar ist auch eine Seite, die mit 200 antwortet und keinen einzigen Termin zeigt, obwohl der
+    /// letzte Stand kommende kennt: so sehen die Cookie-Zwischenseite, eine Wartungsseite oder ein umgebautes HTML
+    /// aus. Eine Seite, die nur einen Teil ihrer Termine zeigt, ist daran nicht zu erkennen.</para>
+    /// </summary>
     public async Task<List<ParsedSchachbundEvent>> FetchAsync(
         DateOnly from, CancellationToken ct = default)
     {
@@ -142,6 +157,7 @@ public class SchachbundCalendarService
 
         var all = new List<ParsedSchachbundEvent>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        Exception? gap = null;
 
         foreach (var region in regions.Take(MaxRegions))
         {
@@ -151,10 +167,17 @@ public class SchachbundCalendarService
             try
             {
                 rows = await FetchRegionAsync(region, ct);
+                if (rows.Count == 0 && await _memory.HasEventsAsync(region, from, ct))
+                    throw new HttpRequestException("schachbund: Seite ohne Termine, der letzte Stand kennt kommende");
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                _log.LogWarning(ex, "schachbund: Region {Region} nicht lesbar", region);
+                var (known, gone) = await _memory.UnreadableAsync(region, ct);
+                _log.LogWarning(ex, "schachbund: Region {Region} nicht lesbar ({Outcome})", region,
+                    gone ? "seit langem, faellt weg" : known is null ? "kein letzter Stand" : "letzter Stand verwendet");
+                if (gone) continue;
+                if (known is null) gap = ex;
+                else Add(known);
                 continue;
             }
 
@@ -181,16 +204,22 @@ public class SchachbundCalendarService
                 _log.LogWarning(ex, "schachbund: Feed {Region} nicht lesbar", region);
             }
 
-            foreach (var row in rows)
-            {
-                if (row.EndDate < from || !seen.Add(row.EventId)) continue;
-                all.Add(row);
-            }
+            await _memory.RememberAsync(region, rows, ct);
+            Add(rows);
         }
+
+        if (gap is not null)
+            throw new HttpRequestException("schachbund: Region nicht lesbar und kein letzter Stand", gap);
 
         _log.LogInformation("schachbund-Turnierdatenbank ab {From}: {Count} Termine aus {Regions} Regionen",
             from, all.Count, regions.Count);
         return [.. all.OrderBy(e => e.StartDate)];
+
+        void Add(IReadOnlyList<ParsedSchachbundEvent> rows)
+        {
+            foreach (var row in rows)
+                if (row.EndDate >= from && seen.Add(row.EventId)) all.Add(row);
+        }
     }
 
     // ----- Regionen ----------------------------------------------------------
@@ -235,7 +264,7 @@ public class SchachbundCalendarService
         string region, CancellationToken ct)
     {
         EnsureRegionKey(region);
-        await Task.Delay(CrawlDelay, ct);
+        await Task.Delay(Delay, ct);
 
         var target = new Uri($"https://{AllowedHost}/turnierdatenbank-{PageKey(region)}.html");
         EnsureAllowedTarget(target);
@@ -260,7 +289,7 @@ public class SchachbundCalendarService
         string region, CancellationToken ct)
     {
         EnsureRegionKey(region);
-        await Task.Delay(CrawlDelay, ct);
+        await Task.Delay(Delay, ct);
 
         var target = new Uri($"https://{AllowedHost}/share/feed-turnierdatenbank-{FeedKey(region)}.xml");
         EnsureAllowedTarget(target);

@@ -16,6 +16,7 @@ public class AppDbContext : DbContext
     public DbSet<PlayerResult> PlayerResults => Set<PlayerResult>();
     public DbSet<CrawlJob> CrawlJobs => Set<CrawlJob>();
     public DbSet<PlayerClub> PlayerClubs => Set<PlayerClub>();
+    public DbSet<SchachbundRegionState> SchachbundRegionStates => Set<SchachbundRegionState>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -48,6 +49,12 @@ public class AppDbContext : DbContext
             e.Property(c => c.SourceTournamentId).HasMaxLength(20);
             e.Property(c => c.SourceTournamentName).HasMaxLength(500);
             e.Property(c => c.SourceEndDate).HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<SchachbundRegionState>(e =>
+        {
+            e.HasKey(s => s.Region);
+            e.Property(s => s.Region).HasMaxLength(100);
         });
 
         modelBuilder.Entity<Player>(e =>

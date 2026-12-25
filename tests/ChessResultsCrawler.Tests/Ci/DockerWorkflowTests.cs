@@ -275,4 +275,28 @@ public class DockerWorkflowTests
         Assert.NotEqual(0, exit);
         Assert.DoesNotContain("release=true", output);
     }
+
+    [Fact]
+    public void Workflows_PinActionsByCommit()
+    {
+        var dir = Path.GetDirectoryName(RepoRoot.File(".github", "workflows", "docker.yml"))!;
+        var uses = Directory.GetFiles(dir, "*.yml")
+            .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"(?m)^\s*(?:- )?uses:\s*(\S+)(.*)$")).ToList();
+
+        Assert.NotEmpty(uses);
+        Assert.All(uses, u => Assert.Matches(@"uses:\s*[^@\s]+@[0-9a-f]{40} # v\d+\.\d+\.\d+", u.Value));
+    }
+
+    /// <summary>Die woechentliche Lueckenpruefung laeuft getrennt vom Image-Build und liest nur.</summary>
+    [Fact]
+    public void Audit_RunsWeeklyOnTheCrawlerProject_ReadOnly()
+    {
+        var audit = File.ReadAllText(RepoRoot.File(".github", "workflows", "audit.yml"));
+
+        Assert.Matches(@"(?m)^    - cron: '\d+ \d+ \* \* \d'\s*$", audit);
+        Assert.Matches(@"(?m)^permissions: \{\}\s*$", audit);
+        Assert.DoesNotContain("write", audit);
+        var project = Regex.Match(audit, @"dotnet list (\S+) package --vulnerable --include-transitive").Groups[1].Value;
+        Assert.True(File.Exists(RepoRoot.File(project.Split('/'))), project);
+    }
 }
