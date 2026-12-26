@@ -80,12 +80,12 @@ die RookHub-Version (`v0.x.y`) und werden nur auf ausdruecklichen Zuruf gesetzt.
 |-----------|-------------|---------|
 | Runtime | .NET | 10.0 |
 | Web Framework | ASP.NET Core Web API | 10.0 |
-| ORM | EF Core + Microting-MySQL-Fork | 10.0.10 |
+| ORM | EF Core + Microting-MySQL-Fork | 10.0.16 |
 | Datenbank | MariaDB | 11 |
-| HTML-Parsing | AngleSharp | 1.7.1 |
-| API Docs | Swashbuckle (Swagger) | 10.1.7 |
+| HTML-Parsing | AngleSharp | 1.11.4 |
+| API Docs | Swashbuckle (Swagger) | 10.3.1 |
 | VPN (Produktion) | Gluetun (WireGuard) | 1.0 |
-| Tests | xUnit 2.9.2 + Moq 4.20.72 | - |
+| Tests | xUnit 2.9.3 + Moq 4.21.0 | - |
 
 ## API-Endpoints
 

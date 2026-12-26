@@ -210,7 +210,7 @@ public class CrawlerServiceTeamPairingsTests : IDisposable
     }
     private static int WarningCount(Mock<ILogger<CrawlerService>> logger) =>
         logger.Invocations.Count(i => i.Method.Name == nameof(ILogger.Log)
-                                      && (LogLevel)i.Arguments[0] == LogLevel.Warning);
+                                      && (LogLevel)i.Arguments[0]! == LogLevel.Warning);
 
     private async Task<Round> SeedRoundAsync(Tournament tournament, int roundNumber)
     {
