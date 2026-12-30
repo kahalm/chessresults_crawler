@@ -64,15 +64,7 @@ public class CrawlController : ControllerBase
             return AlreadyRunning(chessResultsId, await ActiveJobIdAsync(chessResultsId));
         }
 
-        var jobId = job.Id;
-        if (!_taskQueue.TryEnqueue(async (sp, ct) =>
-        {
-            var crawler = sp.GetRequiredService<CrawlerService>();
-            var db = sp.GetRequiredService<AppDbContext>();
-            var jobToRun = await db.CrawlJobs.FindAsync(jobId);
-            if (jobToRun is not null)
-                await crawler.ExecuteCrawlAsync(jobToRun, ct);
-        }))
+        if (!_taskQueue.TryEnqueue(CrawlRetryService.WorkItem(job.Id)))
         {
             job.Status = CrawlJobStatus.Failed;
             job.ErrorMessage = "Queue full — job rejected before start.";

@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace ChessResultsCrawler.Models;
 
 public enum CrawlJobType
@@ -28,6 +30,11 @@ public class CrawlJob
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? StartedAt { get; set; }
     public DateTime? CompletedAt { get; set; }
+
+    /// <summary>Gescheitert an einer 5xx-Antwort von chess-results — <c>CrawlRetryService</c> versucht es spaeter
+    /// erneut. Nur im Speicher, keine Spalte.</summary>
+    [NotMapped]
+    public bool FailedOnServerError { get; set; }
 
     public Tournament? Tournament { get; set; }
 }

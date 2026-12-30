@@ -276,6 +276,16 @@ internal sealed class ChessResultsTransport
         return false;
     }
 
+    /// <summary>Eine 5xx-Antwort, die auch nach allen Fetch-Versuchen blieb — irgendwo in der Ausnahmekette.
+    /// Der Auftrag scheitert, <see cref="CrawlRetryService"/> versucht ihn Minuten spaeter erneut.</summary>
+    internal static bool IsServerError(Exception ex)
+    {
+        for (Exception? e = ex; e is not null; e = e.InnerException)
+            if (e is HttpRequestException { StatusCode: { } status } && (int)status >= 500)
+                return true;
+        return false;
+    }
+
     /// <summary>Wechselt den VPN-Ausgang ausserhalb einer laufenden Anfrage (nimmt den Riegel selbst);
     /// false, wenn der Riegel nicht zu bekommen war.</summary>
     internal Task<bool> RotateExitAsync(CancellationToken ct) => _vpnGate.RotateAsync(ct);

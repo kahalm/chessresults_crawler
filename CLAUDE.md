@@ -165,6 +165,9 @@ tests/ChessResultsCrawler.Tests/
 - **Eine Schlange, ein Worker**: Crawls, Spielerdetails und „Vereine nachtragen" laufen nacheinander. Ein Vereinslauf
   (bis 150 Spieler) sucht deshalb je Auftrag nur `ClubService.LookupsPerChunk` (10) Spieler und stellt den Rest hinten an —
   ein Crawl, der währenddessen kommt, wartet höchstens ein Häppchen. Der Rate-Limiter bleibt global.
+- **5xx von chess-results**: Nach den Abruf-Versuchen (rund 20 s) wird der Auftrag `Failed`; `Services/CrawlRetryService.cs`
+  legt nach 5 und 15 Minuten je einen NEUEN an (höchstens drei Anläufe, nur bei 5xx). Entfällt, wenn inzwischen einer
+  läuft oder gelang; ein Neustart verwirft die Vormerkungen. Erst das endgültige Aus steht als Error „Crawl failed for …“ im Log.
 - **Upsert-Logik**: Re-Crawl ueberschreibt bestehende Paarungen pro Runde
 
 ## EF Core Migrations

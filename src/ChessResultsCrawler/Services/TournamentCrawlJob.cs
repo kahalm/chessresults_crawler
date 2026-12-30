@@ -136,6 +136,15 @@ internal sealed class TournamentCrawlJob
                 }
                 // nächster Schleifendurchlauf = erneuter Anlauf über den neuen Ausgang
             }
+            catch (Exception ex) when (ChessResultsTransport.IsServerError(ex))
+            {
+                // Warning, nicht Error: CrawlRetryService setzt spaeter neu an und meldet erst das endgueltige Aus.
+                _logger.LogWarning(ex, "Crawl {ChessResultsId}: Serverfehler von chess-results nach allen Versuchen",
+                    job.ChessResultsId);
+                FailWith(job, ex);
+                job.FailedOnServerError = true;
+                break;
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Crawl failed for {ChessResultsId}", job.ChessResultsId);
@@ -170,6 +179,7 @@ internal sealed class TournamentCrawlJob
         stored.ErrorMessage = job.ErrorMessage;
         stored.TournamentId = job.TournamentId;
         stored.CompletedAt = job.CompletedAt;
+        stored.FailedOnServerError = job.FailedOnServerError;
         await _db.SaveChangesAsync(CancellationToken.None);
         return stored;
     }

@@ -84,6 +84,10 @@ try
     // zustande kommt (mehrere Verbaende sperren ganze Hosting-Netze, und zwar verschiedene).
     builder.Services.AddTransient<RotateOnConnectFailureHandler>();
     builder.Services.AddHostedService<BackgroundTaskWorker>();
+    // Crawls, die an 5xx von chess-results scheiterten, nach Minuten erneut einreihen. Singleton + Hosted
+    // Service in einem: der Warteschlangen-Eintrag meldet Fehlschlaege an dieselbe Instanz.
+    builder.Services.AddSingleton<CrawlRetryService>();
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<CrawlRetryService>());
     // Periodisches Lebenszeichen nach ES (Standard 60 s) → log-watcher erkennt toten Crawler.
     builder.Services.AddHostedService<HeartbeatService>();
     // Aufbewahrungsfristen (alte Crawl-Aufträge, Vereins-Suchergebnisse): beim Start, dann täglich.
